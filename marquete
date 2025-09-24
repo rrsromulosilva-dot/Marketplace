@@ -1,0 +1,1258 @@
+>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LocalMarket — Marketplace Local</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="logo" aria-label="LocalMarket - Home">LocalMarket</a>
+
+      <form id="global-search" class="search-form" role="search" aria-label="Buscar produtos">
+        <input id="search-input" type="search" placeholder="Buscar produtos, ex: hambúrguer" aria-label="Campo de busca" />
+        <button type="submit" aria-label="Pesquisar">🔍</button>
+      </form>
+
+      <nav class="top-actions" aria-label="Menu principal">
+        <a href="products.html" class="nav-link">Produtos</a>
+        <a href="seller.html" class="nav-link">Vendedor</a>
+        <a href="cart.html" class="nav-link" id="cart-link" aria-label="Carrinho">Carrinho (<span id="cart-count">0</span>)</a>
+      </nav>
+    </div>
+
+    <div class="container header-sub">
+      <!-- Área para simular a localização do cliente (útil para testar "entrega em 1 dia útil") -->
+      <label for="client-loc">Sua localização:</label>
+      <select id="client-loc" aria-label="Localização do cliente">
+        <option value="auto">Usar localização padrão (Centro)</option>
+        <option value="coords:-23.55052,-46.633308">São Paulo - Centro</option>
+        <option value="coords:-22.906847,-43.172897">Rio de Janeiro - Centro</option>
+        <option value="coords:-19.92083,-43.93778">Belo Horizonte - Centro</option>
+        <option value="custom">Inserir coordenadas...</option>
+      </select>
+      <div id="custom-coords" class="hidden">
+        <input id="custom-lat" type="number" step="0.000001" placeholder="lat" aria-label="Latitude" />
+        <input id="custom-lng" type="number" step="0.000001" placeholder="lng" aria-label="Longitude" />
+        <button id="apply-coords">Aplicar</button>
+      </div>
+      <div id="client-loc-display" class="loc-display">Local: Centro (padrão)</div>
+    </div>
+  </header>
+
+  <main class="container main-content" role="main">
+    <section class="hero">
+      <h1>Marketplace local — Entregas em até 1 dia útil na área de cobertura</h1>
+      <p>Produtos próximos, entrega rápida. Teste trocando sua localização no topo.</p>
+      <div class="hero-actions">
+        <a href="products.html" class="btn">Ver produtos</a>
+        <a href="seller.html" class="btn btn-outline">Sou vendedor</a>
+      </div>
+    </section>
+
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">Destaques</h2>
+      <ul class="feature-list">
+        <li>Entrega expressa : <strong>1 dia útil</strong> (quando dentro do raio de cobertura)</li>
+        <li>Busca e filtros por distância, preço e disponibilidade</li>
+        <li>Checkout simples com simulação de pagamento</li>
+      </ul>
+    </section>
+
+    <section class="products-preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">Produtos — amostra</h2>
+      <div id="preview-grid" class="grid"></div>
+      <div class="center">
+        <a href="products.html" class="btn">Ver todos os produtos</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <small>LocalMarket Prototype — protótipo para testes locais • &copy; 2025</small>
+    </div>
+  </footer>
+
+  <div id="loading-overlay" class="loading hidden" aria-hidden="true">Carregando…</div>
+
+  <script src="scripts.js" defer></script>
+</body>
+</html>
+===== products.html =====
+
+html
+Copiar código
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Produtos — LocalMarket</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">LocalMarket</a>
+
+      <form id="page-search" class="search-form" role="search" aria-label="Buscar produtos">
+        <input id="page-search-input" type="search" placeholder="Pesquisar produtos..." aria-label="Buscar"/>
+        <button type="submit" aria-label="Pesquisar">🔍</button>
+      </form>
+
+      <nav class="top-actions" aria-label="Menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="seller.html" class="nav-link">Vendedor</a>
+        <a href="cart.html" class="nav-link" id="cart-link-2">Carrinho (<span id="cart-count-2">0</span>)</a>
+      </nav>
+    </div>
+
+    <div class="container header-sub">
+      <label for="filter-category">Categoria</label>
+      <select id="filter-category">
+        <option value="">Todas</option>
+        <option value="alimentos">Alimentos</option>
+        <option value="eletronicos">Eletrônicos</option>
+        <option value="casa">Casa</option>
+      </select>
+
+      <label for="price-min">Preço entre</label>
+      <input id="price-min" type="number" placeholder="min" min="0" />
+      <input id="price-max" type="number" placeholder="max" min="0" />
+
+      <label><input id="filter-1day" type="checkbox" /> Entrega em até 1 dia útil</label>
+
+      <button id="apply-filters" class="btn">Aplicar filtros</button>
+
+      <div id="filter-results" class="loc-display">Resultados: —</div>
+    </div>
+  </header>
+
+  <main class="container main-content" role="main">
+    <section aria-label="Lista de produtos" id="products-list" class="grid"></section>
+    <div id="no-results" class="center hidden">Nenhum produto encontrado.</div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container"><small>LocalMarket Prototype • &copy; 2025</small></div>
+  </footer>
+
+  <div id="loading-overlay" class="loading hidden" aria-hidden="true">Carregando…</div>
+
+  <script src="scripts.js" defer></script>
+</body>
+</html>
+===== product.html =====
+
+html
+Copiar código
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Produto — LocalMarket</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">LocalMarket</a>
+      <nav class="top-actions" aria-label="Menu">
+        <a href="products.html" class="nav-link">Produtos</a>
+        <a href="cart.html" class="nav-link">Carrinho</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content" role="main">
+    <article id="product-detail" class="product-detail" aria-labelledby="product-title">
+      <!-- Conteúdo preenchido por scripts.js -->
+    </article>
+  </main>
+
+  <footer class="site-footer" role="contentinfo"><div class="container"><small>LocalMarket • 2025</small></div></footer>
+
+  <div id="loading-overlay" class="loading hidden" aria-hidden="true">Carregando…</div>
+
+  <script src="scripts.js" defer></script>
+</body>
+</html>
+===== seller.html =====
+
+html
+Copiar código
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vendedor — Dashboard — LocalMarket</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">LocalMarket</a>
+      <nav class="top-actions" aria-label="Menu vendedor">
+        <a href="products.html" class="nav-link">Produtos</a>
+        <a href="cart.html" class="nav-link">Carrinho</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content" role="main">
+    <section class="seller-profile" aria-labelledby="seller-title">
+      <h1 id="seller-title">Dashboard do Vendedor</h1>
+      <div id="seller-info" class="card"></div>
+
+      <h2>Pedidos (simulados)</h2>
+      <div id="seller-orders"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo"><div class="container"><small>LocalMarket • 2025</small></div></footer>
+
+  <div id="loading-overlay" class="loading hidden" aria-hidden="true">Carregando…</div>
+
+  <script src="scripts.js" defer></script>
+</body>
+</html>
+===== cart.html =====
+
+html
+Copiar código
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Carrinho — LocalMarket</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">LocalMarket</a>
+      <nav class="top-actions" aria-label="Menu">
+        <a href="products.html" class="nav-link">Produtos</a>
+        <a href="seller.html" class="nav-link">Vendedor</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content" role="main">
+    <section aria-labelledby="cart-title">
+      <h1 id="cart-title">Carrinho</h1>
+      <div id="cart-items"></div>
+
+      <aside class="checkout card" aria-labelledby="checkout-title">
+        <h2 id="checkout-title">Resumo do pedido</h2>
+        <div>
+          <label for="checkout-address">Endereço de entrega (para simulação)</label>
+          <input id="checkout-address" type="text" placeholder="Rua Exemplo, 123 - Centro" />
+        </div>
+
+        <div id="shipping-info" class="shipping-info">
+          <p>Frete expresso (1 dia útil): <span id="shipping-estimate">—</span></p>
+          <p>Subtotal: R$ <span id="subtotal">0.00</span></p>
+          <p>Frete: R$ <span id="shipping-fee">0.00</span></p>
+          <p><strong>Total: R$ <span id="total">0.00</span></strong></p>
+        </div>
+
+        <div class="checkout-actions">
+          <button id="simulate-pay" class="btn">Simular pagamento</button>
+          <button id="clear-cart" class="btn btn-outline">Limpar carrinho</button>
+        </div>
+
+        <div id="payment-result" class="hidden card"></div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo"><div class="container"><small>LocalMarket • 2025</small></div></footer>
+
+  <div id="loading-overlay" class="loading hidden" aria-hidden="true">Carregando…</div>
+
+  <script src="scripts.js" defer></script>
+</body>
+</html>
+===== tracking.html =====
+
+html
+Copiar código
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rastreamento — LocalMarket</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">LocalMarket</a>
+      <nav class="top-actions" aria-label="Menu">
+        <a href="products.html" class="nav-link">Produtos</a>
+        <a href="cart.html" class="nav-link">Carrinho</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content" role="main">
+    <section aria-labelledby="track-title">
+      <h1 id="track-title">Rastreamento do pedido</h1>
+
+      <label for="order-id">ID do pedido (simulação)</label>
+      <input id="order-id" placeholder="ex: order_12345" />
+
+      <button id="track-btn" class="btn">Simular rastreamento</button>
+
+      <div id="tracking-timeline" class="timeline hidden" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo"><div class="container"><small>LocalMarket • 2025</small></div></footer>
+
+  <div id="loading-overlay" class="loading hidden" aria-hidden="true">Carregando…</div>
+
+  <script src="scripts.js" defer></script>
+</body>
+</html>
+===== styles.css =====
+
+css
+Copiar código
+:root{
+  --max-width: 1100px;
+  --accent: #e63946;
+  --muted: #6b7280;
+  --bg: #ffffff;
+  --card: #f8fafc;
+  --shadow: 0 6px 18px rgba(0,0,0,0.06);
+  --radius: 12px;
+  --gap: 1rem;
+}
+
+/* Mobile first */
+*{box-sizing:border-box}
+body{
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  margin:0;
+  background:var(--bg);
+  color:#111827;
+  -webkit-font-smoothing:antialiased;
+  line-height:1.4;
+}
+.container{
+  width:100%;
+  max-width:var(--max-width);
+  margin:0 auto;
+  padding:1rem;
+}
+
+.site-header{
+  border-bottom:1px solid #eee;
+  background:#fff;
+}
+.header-inner{
+  display:flex;
+  gap:0.75rem;
+  align-items:center;
+  justify-content:space-between;
+}
+.logo{
+  font-weight:700;
+  color:var(--accent);
+  text-decoration:none;
+  font-size:1.25rem;
+}
+.search-form{display:flex;gap:0.5rem;flex:1;margin:0 1rem}
+.search-form input{flex:1;padding:0.5rem;border:1px solid #ddd;border-radius:8px}
+.search-form button{padding:0.5rem 0.75rem;border-radius:8px;border:none;background:var(--accent);color:#fff}
+
+.top-actions{display:flex;gap:0.5rem;align-items:center}
+.nav-link{color:var(--muted);text-decoration:none;padding:0.25rem 0.5rem;border-radius:8px}
+.nav-link:hover{background:#f3f4f6}
+
+.header-sub{display:flex;gap:0.5rem;align-items:center;padding:0.5rem 1rem;background:#fcfcfd;border-top:1px solid #f1f5f9}
+.loc-display{font-size:0.9rem;color:var(--muted)}
+.hidden{display:none}
+
+.hero{padding:1.5rem 0;text-align:center}
+.hero h1{margin:0 0 0.5rem;font-size:1.5rem}
+.hero p{margin:0 0 1rem;color:var(--muted)}
+.hero-actions{display:flex;gap:0.5rem;justify-content:center}
+
+.btn{display:inline-block;padding:0.6rem 1rem;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;border:none;cursor:pointer}
+.btn-outline{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+
+.features{padding:1rem 0}
+.feature-list{display:flex;flex-direction:column;gap:0.5rem;padding:0;margin:0;list-style:none}
+
+.grid{display:grid;grid-template-columns:1fr;gap:1rem}
+.product-card, .card{background:var(--card);padding:0.75rem;border-radius:10px;box-shadow:var(--shadow)}
+.product-card img{width:100%;height:160px;object-fit:cover;border-radius:8px}
+
+.product-info{display:flex;flex-direction:column;gap:0.25rem}
+.product-title{font-weight:700}
+.product-meta{font-size:0.9rem;color:var(--muted)}
+
+.center{text-align:center}
+
+.site-footer{border-top:1px solid #eee;padding:1rem 0;margin-top:2rem;text-align:center;color:var(--muted);font-size:0.9rem}
+
+/* layout wider screens */
+@media(min-width:700px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .header-inner{gap:1.5rem}
+}
+@media(min-width:1000px){
+  .grid{grid-template-columns:repeat(3,1fr)}
+}
+
+/* Product detail */
+.product-detail{display:grid;gap:1rem;grid-template-columns:1fr;align-items:start}
+@media(min-width:900px){
+  .product-detail{grid-template-columns:1fr 320px}
+}
+
+/* Checkout layout */
+.checkout{margin-top:1rem;padding:1rem}
+.checkout .shipping-info p{margin:0.25rem 0}
+
+/* Timeline */
+.timeline{margin-top:1rem;padding:1rem;background:linear-gradient(180deg,#fff,#f8fafc);border-radius:8px}
+.timeline .step{display:flex;gap:0.75rem;align-items:center;padding:0.5rem 0}
+.timeline .step .dot{width:12px;height:12px;border-radius:50%}
+.step.pending .dot{background:#fbbf24}
+.step.active .dot{background:#38bdf8}
+.step.done .dot{background:#34d399}
+
+/* Loading overlay */
+.loading{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.6);backdrop-filter:blur(2px);z-index:9999
+}
+
+/* Accessible focus */
+a:focus, button:focus, input:focus, select:focus{outline:3px solid rgba(99,102,241,0.15);outline-offset:2px}
+
+/* Small helpers */
+.loc-display{font-size:0.9rem}
+===== scripts.js =====
+
+javascript
+Copiar código
+/**
+ * scripts.js
+ * Código modular em JS puro para o protótipo local.
+ *
+ * Funcionalidades:
+ * - Carrega produtos/vendedores de data/*.json (simulação de endpoints)
+ * - Busca e filtros (categoria, preço, entrega em 1 dia útil)
+ * - Cálculo simples de distância (euclidiana) entre cliente e vendedor
+ * - Carrinho com localStorage, cálculo de frete expresso 1 dia útil
+ * - Simulação de checkout / pagamento e criação de "pedido" simulado
+ * - Rastreamento (timeline) gerado a partir do horário do pedido
+ * - Dashboard de vendedor com pedidos simulados
+ *
+ * TODOs:
+ * - Integrar a APIs reais de mapas (Google Maps/OSRM) para rotas reais
+ * - Substituir fetch local por endpoints REST autenticados
+ * - Integrar gateway de pagamento real
+ */
+
+/* CONFIGURAÇÕES GLOBAIS DO PROTÓTIPO */
+const CONFIG = {
+  productsEndpoint: 'data/products.json',
+  sellersEndpoint: 'data/sellers.json',
+  freeShippingRadiusKm: 30, // raio aproximado (km) para considerar "1 dia útil"
+  shippingBaseFee: 8.00, // taxa base de frete expresso
+  shippingPerKm: 0.5, // custo por km (simulado)
+  clientDefaultCoords: { lat: -19.92083, lng: -43.93778 }, // BH como padrão
+};
+
+/* UTILITÁRIOS */
+function $(sel, ctx = document) { return ctx.querySelector(sel); }
+function $all(sel, ctx = document) { return Array.from(ctx.querySelectorAll(sel)); }
+function qsIdFromUrl() {
+  const u = new URL(location.href);
+  return u.searchParams.get('id');
+}
+
+/* Mostrar / esconder loading */
+function showLoading() { const el = document.getElementById('loading-overlay'); if (el) el.classList.remove('hidden'); }
+function hideLoading() { const el = document.getElementById('loading-overlay'); if (el) el.classList.add('hidden'); }
+
+/* Fetch com tratamento de erro para arquivos locais */
+async function fetchJson(url) {
+  showLoading();
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Falha ao carregar ${url}: ${res.status}`);
+    const data = await res.json();
+    return data;
+  } catch (err) {
+    console.error(err);
+    alert('Erro ao carregar dados (veja console). Se abriu via file:// use um servidor local (ex: live-server).');
+    return null;
+  } finally {
+    hideLoading();
+  }
+}
+
+/* Haversine (em km) para uma estimativa mais realista; usamos para calcular distância */
+function haversineKm(a, b) {
+  const R = 6371; // km
+  const toRad = v => v * Math.PI / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const sinDLat = Math.sin(dLat/2), sinDLon = Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(sinDLat*sinDLat + Math.cos(lat1)*Math.cos(lat2)*sinDLon*sinDLon), Math.sqrt(1 - (sinDLat*sinDLat + Math.cos(lat1)*Math.cos(lat2)*sinDLon*sinDLon)));
+  return R * c;
+}
+
+/* Calcula se está dentro do raio para entrega 1 dia útil */
+function qualifiesFor1Day(clientCoords, sellerCoords) {
+  const km = haversineKm(clientCoords, sellerCoords);
+  return km <= CONFIG.freeShippingRadiusKm;
+}
+
+/* CART (localStorage) */
+const CART_KEY = 'lm_cart_v1';
+function getCart() {
+  try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; }
+}
+function saveCart(cart) { localStorage.setItem(CART_KEY, JSON.stringify(cart)); updateCartCount(); }
+function addToCart(item) {
+  const cart = getCart();
+  const exist = cart.find(p => p.id === item.id);
+  if (exist) exist.qty += item.qty || 1;
+  else cart.push({...item, qty: item.qty || 1});
+  saveCart(cart);
+}
+function removeFromCart(productId) {
+  const cart = getCart().filter(p => p.id !== productId);
+  saveCart(cart);
+}
+function clearCart() { localStorage.removeItem(CART_KEY); updateCartCount(); }
+
+/* Atualiza contador de items no header */
+function updateCartCount() {
+  const count = getCart().reduce((s,i) => s + (i.qty||0), 0);
+  const el = document.getElementById('cart-count') || document.getElementById('cart-count-2');
+  if (document.getElementById('cart-count')) document.getElementById('cart-count').textContent = count;
+  if (document.getElementById('cart-count-2')) document.getElementById('cart-count-2').textContent = count;
+}
+
+/* Localização do cliente (simulada via UI) */
+let clientCoords = {...CONFIG.clientDefaultCoords};
+function initClientLocationControls() {
+  const sel = document.getElementById('client-loc');
+  if (!sel) return;
+  sel.addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (val === 'auto') {
+      clientCoords = {...CONFIG.clientDefaultCoords};
+      document.getElementById('client-loc-display').textContent = 'Local: Centro (padrão)';
+      document.getElementById('custom-coords').classList.add('hidden');
+    } else if (val.startsWith('coords:')) {
+      const [, coords] = val.split(':');
+      const [lat, lng] = coords.split(',').map(Number);
+      clientCoords = {lat, lng};
+      document.getElementById('client-loc-display').textContent = `Local: ${lat.toFixed(4)},${lng.toFixed(4)}`;
+      document.getElementById('custom-coords').classList.add('hidden');
+    } else if (val === 'custom') {
+      document.getElementById('custom-coords').classList.remove('hidden');
+    }
+  });
+  const applyBtn = document.getElementById('apply-coords');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      const lat = parseFloat(document.getElementById('custom-lat').value);
+      const lng = parseFloat(document.getElementById('custom-lng').value);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        clientCoords = {lat, lng};
+        document.getElementById('client-loc-display').textContent = `Local: ${lat.toFixed(4)},${lng.toFixed(4)}`;
+        document.getElementById('custom-coords').classList.add('hidden');
+      } else alert('Insira coordenadas válidas.');
+    });
+  }
+}
+
+/* Carregar e mostrar preview de produtos na index */
+async function loadIndexPreview() {
+  const preview = document.getElementById('preview-grid');
+  if (!preview) return;
+  const products = await fetchJson(CONFIG.productsEndpoint);
+  if (!products) return;
+  preview.innerHTML = '';
+  const sample = products.slice(0,6);
+  for (const p of sample) {
+    const card = document.createElement('article');
+    card.className = 'product-card';
+    card.innerHTML = `
+      <img src="${p.images[0] || 'https://via.placeholder.com/400x300'}" alt="${p.title}" loading="lazy" />
+      <div class="product-info">
+        <div class="product-title">${p.title}</div>
+        <div class="product-meta">R$ ${p.price.toFixed(2)} • ${p.location.name}</div>
+        <div>
+          <a class="btn" href="product.html?id=${p.id}">Ver</a>
+          <button class="btn btn-outline add-cart" data-id="${p.id}">Adicionar</button>
+        </div>
+      </div>
+    `;
+    preview.appendChild(card);
+  }
+  // ligar botões adicionar ao carrinho
+  $all('.add-cart').forEach(btn => btn.addEventListener('click', async (ev) => {
+    const id = ev.currentTarget.dataset.id;
+    const all = await fetchJson(CONFIG.productsEndpoint);
+    const product = all.find(x => x.id === id);
+    if (product) {
+      addToCart({ id: product.id, title: product.title, price: product.price, vendor_id: product.vendor_id, qty: 1 });
+      alert('Adicionado ao carrinho');
+    }
+  }));
+  updateCartCount();
+}
+
+/* Página products.html: carregar e aplicar filtros */
+async function initProductsPage() {
+  if (!document.getElementById('products-list')) return;
+  initClientLocationControls();
+
+  const products = await fetchJson(CONFIG.productsEndpoint);
+  const sellers = await fetchJson(CONFIG.sellersEndpoint);
+  if (!products || !sellers) return;
+
+  const productsList = document.getElementById('products-list');
+  const noResults = document.getElementById('no-results');
+  const filterCategory = document.getElementById('filter-category');
+  const priceMin = document.getElementById('price-min');
+  const priceMax = document.getElementById('price-max');
+  const filter1Day = document.getElementById('filter-1day');
+  const applyBtn = document.getElementById('apply-filters');
+  const resultsDisplay = document.getElementById('filter-results');
+  const searchForm = document.getElementById('page-search');
+
+  function render(list) {
+    productsList.innerHTML = '';
+    if (!list.length) { noResults.classList.remove('hidden'); resultsDisplay.textContent = '0 resultados'; return; }
+    noResults.classList.add('hidden');
+    resultsDisplay.textContent = `${list.length} resultados`;
+    for (const p of list) {
+      const seller = sellers.find(s => s.id === p.vendor_id) || { name: 'Desconhecido', coords: {lat:0,lng:0} };
+      const sellerCoords = seller.coords || p.location.coords;
+      const distKm = haversineKm(clientCoords, sellerCoords);
+      const qualifies = distKm <= CONFIG.freeShippingRadiusKm;
+      const card = document.createElement('article');
+      card.className = 'product-card';
+      card.innerHTML = `
+        <img src="${p.images[0] || 'https://via.placeholder.com/400x300'}" alt="${p.title}" loading="lazy" />
+        <div class="product-info">
+          <div class="product-title">${p.title}</div>
+          <div class="product-meta">R$ ${p.price.toFixed(2)} • ${p.location.name} • ${distKm.toFixed(1)} km</div>
+          <div class="product-meta">${p.stock > 0 ? 'Em estoque' : 'Esgotado'}</div>
+          <div class="product-actions">
+            <a class="btn" href="product.html?id=${p.id}">Ver</a>
+            <button class="btn btn-outline add-cart" data-id="${p.id}">Adicionar</button>
+            <span class="product-badge">${qualifies ? 'Entrega em até 1 dia útil' : 'Entrega padrão'}</span>
+          </div>
+        </div>
+      `;
+      productsList.appendChild(card);
+    }
+    // ligar adicionar ao carrinho
+    $all('.add-cart').forEach(btn => btn.addEventListener('click', async (ev) => {
+      const id = ev.currentTarget.dataset.id;
+      const product = products.find(x => x.id === id);
+      if (product) {
+        addToCart({ id: product.id, title: product.title, price: product.price, vendor_id: product.vendor_id, qty: 1 });
+        alert('Adicionado ao carrinho');
+      }
+    }));
+    updateCartCount();
+  }
+
+  function applyFilters(q = '') {
+    let list = products.slice();
+    const cat = filterCategory.value;
+    if (cat) list = list.filter(p => p.category === cat);
+    const min = parseFloat(priceMin.value);
+    const max = parseFloat(priceMax.value);
+    if (!Number.isNaN(min)) list = list.filter(p => p.price >= min);
+    if (!Number.isNaN(max)) list = list.filter(p => p.price <= max);
+    if (filter1Day.checked) {
+      list = list.filter(p => {
+        const seller = sellers.find(s => s.id === p.vendor_id);
+        const sellerCoords = seller.coords || p.location.coords;
+        return qualifiesFor1Day(clientCoords, sellerCoords) && p.stock > 0;
+      });
+    }
+    if (q) {
+      const sq = q.trim().toLowerCase();
+      list = list.filter(p => p.title.toLowerCase().includes(sq) || p.description.toLowerCase().includes(sq));
+    }
+    render(list);
+  }
+
+  applyBtn.addEventListener('click', () => applyFilters());
+  searchForm && searchForm.addEventListener('submit', (e) => { e.preventDefault(); applyFilters(document.getElementById('page-search-input').value); });
+  // initial render
+  applyFilters();
+
+  // Exibir loading de forma acessível ao trocar localização
+  document.getElementById('client-loc') && document.getElementById('client-loc').addEventListener('change', () => applyFilters());
+}
+
+/* Página product.html */
+async function initProductPage() {
+  const container = document.getElementById('product-detail');
+  if (!container) return;
+  initClientLocationControls();
+
+  const id = qsIdFromUrl();
+  if (!id) { container.innerHTML = '<p>ID do produto não informado.</p>'; return; }
+
+  const products = await fetchJson(CONFIG.productsEndpoint);
+  const sellers = await fetchJson(CONFIG.sellersEndpoint);
+  if (!products || !sellers) return;
+  const p = products.find(x => x.id === id);
+  if (!p) { container.innerHTML = '<p>Produto não encontrado.</p>'; return; }
+  const seller = sellers.find(s => s.id === p.vendor_id) || {name:'Desconhecido', coords:{lat:0,lng:0}};
+  const distKm = haversineKm(clientCoords, seller.coords || p.location.coords);
+  const qualifies = distKm <= CONFIG.freeShippingRadiusKm;
+
+  container.innerHTML = `
+    <div class="card">
+      <img src="${p.images[0] || 'https://via.placeholder.com/800x600'}" alt="${p.title}" />
+    </div>
+    <aside class="card">
+      <h1 id="product-title">${p.title}</h1>
+      <p class="product-meta">R$ ${p.price.toFixed(2)}</p>
+      <p>${p.description}</p>
+      <p><strong>Vendedor:</strong> <a href="seller.html?id=${seller.id}">${seller.name}</a></p>
+      <p><strong>Local:</strong> ${p.location.name} — ${distKm.toFixed(1)} km</p>
+      <p><strong>Entrega:</strong> ${qualifies ? 'Entrega em até 1 dia útil' : 'Entrega padrão (fora da área 1 dia)'}</p>
+      <p><strong>Estoque:</strong> ${p.stock}</p>
+      <div>
+        <label for="qty">Quantidade</label>
+        <input id="qty" type="number" min="1" value="1" />
+      </div>
+      <div style="margin-top:0.5rem">
+        <button id="add-to-cart" class="btn">Adicionar ao carrinho</button>
+        <a class="btn btn-outline" href="cart.html">Ir para o carrinho</a>
+      </div>
+    </aside>
+  `;
+
+  document.getElementById('add-to-cart').addEventListener('click', () => {
+    const qty = parseInt(document.getElementById('qty').value) || 1;
+    addToCart({ id: p.id, title: p.title, price: p.price, vendor_id: p.vendor_id, qty });
+    alert('Adicionado ao carrinho');
+  });
+  updateCartCount();
+}
+
+/* Página cart.html */
+async function initCartPage() {
+  if (!document.getElementById('cart-items')) return;
+  initClientLocationControls();
+
+  const products = await fetchJson(CONFIG.productsEndpoint);
+  const sellers = await fetchJson(CONFIG.sellersEndpoint);
+
+  function renderCart() {
+    const container = document.getElementById('cart-items');
+    const cart = getCart();
+    container.innerHTML = '';
+    if (!cart.length) { container.innerHTML = '<p>Carrinho vazio.</p>'; updateSummary(); updateCartCount(); return; }
+    for (const item of cart) {
+      const prod = products.find(p => p.id === item.id) || {title: item.title, price: item.price};
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div style="display:flex;gap:1rem;align-items:center">
+          <div style="flex:1">
+            <div style="font-weight:700">${prod.title}</div>
+            <div class="product-meta">R$ ${prod.price.toFixed(2)} • Quantidade: <input class="cart-qty" data-id="${item.id}" type="number" min="1" value="${item.qty}" /></div>
+          </div>
+          <div style="text-align:right">
+            <div>R$ ${(prod.price * item.qty).toFixed(2)}</div>
+            <button class="btn btn-outline remove-item" data-id="${item.id}">Remover</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(el);
+    }
+
+    // ligar eventos
+    $all('.remove-item').forEach(btn => btn.addEventListener('click', (ev) => {
+      removeFromCart(ev.currentTarget.dataset.id);
+      renderCart(); updateSummary();
+    }));
+    $all('.cart-qty').forEach(inp => inp.addEventListener('change', (ev) => {
+      const id = ev.currentTarget.dataset.id;
+      const qty = parseInt(ev.currentTarget.value) || 1;
+      const cart = getCart();
+      const it = cart.find(i => i.id === id);
+      if (it) { it.qty = qty; saveCart(cart); renderCart(); updateSummary(); }
+    }));
+    updateCartCount();
+    updateSummary();
+  }
+
+  function estimateShipping() {
+    // Simulação: frete por vendedor (tomamos maior taxa entre vendedores)
+    const cart = getCart();
+    if (!cart.length) return { fee: 0, text: '—' };
+    // agrupa por vendedor
+    const bySeller = {};
+    for (const item of cart) {
+      const prod = products.find(p => p.id === item.id);
+      if (!prod) continue;
+      if (!bySeller[prod.vendor_id]) bySeller[prod.vendor_id] = { items: [], seller: prod.vendor_id };
+      bySeller[prod.vendor_id].items.push({prod, qty: item.qty});
+    }
+    // calcula por vendedor
+    let totalFee = 0;
+    let qualifies = true;
+    for (const vid of Object.keys(bySeller)) {
+      const seller = sellers.find(s => s.id === vid);
+      const sellerCoords = seller?.coords || {lat:0,lng:0};
+      const dist = haversineKm(clientCoords, sellerCoords);
+      const fee = CONFIG.shippingBaseFee + (dist * CONFIG.shippingPerKm);
+      totalFee += fee;
+      if (dist > CONFIG.freeShippingRadiusKm) qualifies = false;
+    }
+    const text = qualifies ? 'Entrega em até 1 dia útil (área de cobertura)' : 'Fora da área 1 dia (entrega padrão)';
+    return { fee: totalFee, text };
+  }
+
+  function updateSummary() {
+    const cart = getCart();
+    const subtotal = cart.reduce((s,it) => {
+      const prod = products.find(p => p.id === it.id);
+      return s + (prod ? prod.price * it.qty : 0);
+    }, 0);
+    const shipping = estimateShipping();
+    document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+    document.getElementById('shipping-fee').textContent = shipping.fee.toFixed(2);
+    document.getElementById('shipping-estimate').textContent = shipping.text;
+    document.getElementById('total').textContent = (subtotal + shipping.fee).toFixed(2);
+  }
+
+  document.getElementById('simulate-pay').addEventListener('click', () => {
+    // Simula criação de pedido
+    const orderId = 'order_' + Math.random().toString(36).slice(2,9);
+    const cart = getCart();
+    if (!cart.length) { alert('Carrinho vazio'); return; }
+    const subtotal = cart.reduce((s,it) => {
+      const prod = products.find(p => p.id === it.id);
+      return s + (prod ? prod.price * it.qty : 0);
+    }, 0);
+    const shipping = estimateShipping();
+    const order = {
+      id: orderId,
+      items: cart,
+      subtotal,
+      shipping: shipping.fee,
+      total: subtotal + shipping.fee,
+      status: 'Pedido recebido',
+      created_at: new Date().toISOString()
+    };
+    // Salvar "pedido" no localStorage (simulação de backend)
+    const orders = JSON.parse(localStorage.getItem('lm_orders') || '[]');
+    orders.push(order);
+    localStorage.setItem('lm_orders', JSON.stringify(orders));
+    // Limpar carrinho
+    clearCart();
+    renderCart();
+    alert(`Pagamento simulado. Pedido criado: ${orderId}\nVocê pode rastrear em tracking.html (use o ID).`);
+    document.getElementById('payment-result').classList.remove('hidden');
+    document.getElementById('payment-result').textContent = `Pedido ${orderId} criado. Status: ${order.status}`;
+  });
+
+  document.getElementById('clear-cart').addEventListener('click', () => {
+    if (confirm('Limpar carrinho?')) { clearCart(); renderCart(); }
+  });
+
+  renderCart();
+}
+
+/* tracking.html */
+function initTrackingPage() {
+  const btn = document.getElementById('track-btn');
+  const timeline = document.getElementById('tracking-timeline');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const id = document.getElementById('order-id').value.trim();
+    if (!id) return alert('Informe o ID do pedido (simulado).');
+    // recuperar pedido simulado
+    const orders = JSON.parse(localStorage.getItem('lm_orders') || '[]');
+    const ord = orders.find(o => o.id === id);
+    if (!ord) return alert('Pedido não encontrado (simulação).');
+    // gerar timeline baseado no created_at
+    const created = new Date(ord.created_at);
+    const steps = [
+      { key: 'received', label: 'Pedido recebido', offsetMin: 0 },
+      { key: 'preparing', label: 'Separando', offsetMin: 30 }, // minutos
+      { key: 'inroute', label: 'Em rota', offsetMin: 120 },
+      { key: 'delivered', label: 'Entregue', offsetMin: 60*24 } // placeholder: next day
+    ];
+    timeline.innerHTML = '';
+    const now = new Date();
+    steps.forEach((s, idx) => {
+      // estimativa
+      const est = new Date(created.getTime() + s.offsetMin * 60000);
+      const cls = (now >= est) ? (idx < steps.length-1 ? 'done' : 'active') : 'pending';
+      const el = document.createElement('div');
+      el.className = `step ${cls}`;
+      el.innerHTML = `<div class="dot" aria-hidden="true"></div><div><strong>${s.label}</strong><div class="product-meta">Estimado: ${est.toLocaleString()}</div></div>`;
+      timeline.appendChild(el);
+    });
+    timeline.classList.remove('hidden');
+  });
+}
+
+/* seller.html - dashboard simplificado */
+async function initSellerPage() {
+  if (!document.getElementById('seller-info')) return;
+  const sellers = await fetchJson(CONFIG.sellersEndpoint);
+  if (!sellers) return;
+  // se houver ?id= no URL carregamos aquele vendedor; se não, usamos o primeiro
+  const url = new URL(location.href);
+  const id = url.searchParams.get('id') || sellers[0].id;
+  const seller = sellers.find(s => s.id === id) || sellers[0];
+
+  // info
+  const infoEl = document.getElementById('seller-info');
+  infoEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center">
+      <div>
+        <h2>${seller.name}</h2>
+        <p class="product-meta">Local: ${seller.location}</p>
+        <p class="product-meta">Avaliações: ${seller.rating} / 5 • ${seller.reviews} reviews</p>
+      </div>
+      <div>
+        <button id="new-product" class="btn">Novo produto (simulado)</button>
+      </div>
+    </div>
+  `;
+
+  // listar pedidos simulados relacionados ao vendedor
+  const orders = JSON.parse(localStorage.getItem('lm_orders') || '[]');
+  const sellerOrders = orders.filter(o => o.items.some(it => {
+    // precisamos dos products.json para mapear vendor_id — simplificamos assumindo item.vendor_id
+    return o.items.some(i => i.vendor_id === seller.id) || (i.vendor_id === seller.id);
+  }));
+
+  const listEl = document.getElementById('seller-orders');
+  if (!sellerOrders.length) listEl.innerHTML = '<p>Nenhum pedido (simulação).</p>';
+  else {
+    listEl.innerHTML = '';
+    for (const o of sellerOrders) {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div><strong>ID:</strong> ${o.id}</div>
+            <div class="product-meta">Criado: ${new Date(o.created_at).toLocaleString()}</div>
+            <div class="product-meta">Status: <span class="order-status">${o.status}</span></div>
+          </div>
+          <div>
+            <button class="btn ready-dispatch" data-id="${o.id}">Pronto para despachar</button>
+          </div>
+        </div>
+      `;
+      listEl.appendChild(el);
+    }
+    $all('.ready-dispatch').forEach(btn => btn.addEventListener('click', (ev) => {
+      const id = ev.currentTarget.dataset.id;
+      const orders = JSON.parse(localStorage.getItem('lm_orders') || '[]');
+      const idx = orders.findIndex(x => x.id === id);
+      if (idx>=0) {
+        orders[idx].status = 'Em rota';
+        localStorage.setItem('lm_orders', JSON.stringify(orders));
+        alert('Pedido marcado como Em rota (simulação).');
+        initSellerPage(); // recarrega
+      }
+    }));
+  }
+}
+
+/* Inicialização geral */
+document.addEventListener('DOMContentLoaded', () => {
+  updateCartCount();
+  initClientLocationControls();
+  loadIndexPreview();
+  initProductsPage();
+  initProductPage();
+  initCartPage();
+  initTrackingPage();
+  initSellerPage();
+
+  // Global search no header -> redireciona para products.html com query
+  const globalSearch = document.getElementById('global-search');
+  if (globalSearch) {
+    globalSearch.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('search-input').value.trim();
+      // Simples: redireciona e preenche campo. Poderíamos usar localStorage para passar query.
+      localStorage.setItem('lm_last_search', q);
+      location.href = 'products.html';
+    });
+  }
+
+  // Preenche busca da página products caso exista lm_last_search
+  const lastQ = localStorage.getItem('lm_last_search');
+  if (lastQ && document.getElementById('page-search-input')) {
+    document.getElementById('page-search-input').value = lastQ;
+    // aplicar busca
+    setTimeout(()=> { document.getElementById('apply-filters')?.click(); localStorage.removeItem('lm_last_search'); }, 300);
+  }
+});
+===== data/products.json =====
+
+json
+Copiar código
+[
+  {
+    "id": "p1",
+    "title": "Irons Burger Clássico",
+    "description": "Hambúrguer artesanal com molho exclusivo.",
+    "price": 24.90,
+    "stock": 12,
+    "category": "alimentos",
+    "location": { "name": "Bairro Centro - BH", "coords": { "lat": -19.92083, "lng": -43.93778 } },
+    "estimated_delivery_days": 1,
+    "vendor_id": "s1",
+    "images": ["https://via.placeholder.com/800x600?text=Irons+Burger"]
+  },
+  {
+    "id": "p2",
+    "title": "Açaí 500ml",
+    "description": "Açaí tradicional, cremosa e gelada.",
+    "price": 12.50,
+    "stock": 20,
+    "category": "alimentos",
+    "location": { "name": "Bairro Savassi - BH", "coords": { "lat": -19.9320, "lng": -43.9352 } },
+    "estimated_delivery_days": 1,
+    "vendor_id": "s1",
+    "images": ["https://via.placeholder.com/800x600?text=A%C3%A7a%C3%AD"]
+  },
+  {
+    "id": "p3",
+    "title": "Caixa de Chaveiros",
+    "description": "Kit com 5 chaveiros personalizados.",
+    "price": 35.00,
+    "stock": 5,
+    "category": "casa",
+    "location": { "name": "Bairro Tijuca - RJ", "coords": { "lat": -22.9187, "lng": -43.1883 } },
+    "estimated_delivery_days": 2,
+    "vendor_id": "s2",
+    "images": ["https://via.placeholder.com/800x600?text=Chaveiros"]
+  },
+  {
+    "id": "p4",
+    "title": "Teclado USB Básico",
+    "description": "Teclado para escritório, resistente e confortável.",
+    "price": 79.90,
+    "stock": 8,
+    "category": "eletronicos",
+    "location": { "name": "Bairro Centro - SP", "coords": { "lat": -23.55052, "lng": -46.633308 } },
+    "estimated_delivery_days": 1,
+    "vendor_id": "s3",
+    "images": ["https://via.placeholder.com/800x600?text=Teclado+USB"]
+  },
+  {
+    "id": "p5",
+    "title": "Mouse Óptico",
+    "description": "Mouse simples e preciso para dia a dia.",
+    "price": 39.90,
+    "stock": 15,
+    "category": "eletronicos",
+    "location": { "name": "Bairro Centro - SP", "coords": { "lat": -23.5489, "lng": -46.6388 } },
+    "estimated_delivery_days": 1,
+    "vendor_id": "s3",
+    "images": ["https://via.placeholder.com/800x600?text=Mouse"]
+  },
+  {
+    "id": "p6",
+    "title": "Camiseta LocalMarket",
+    "description": "Camiseta algodão - edição limitada.",
+    "price": 59.00,
+    "stock": 4,
+    "category": "casa",
+    "location": { "name": "Bairro Centro - RJ", "coords": { "lat": -22.906847, "lng": -43.172897 } },
+    "estimated_delivery_days": 2,
+    "vendor_id": "s2",
+    "images": ["https://via.placeholder.com/800x600?text=Camiseta"]
+  },
+  {
+    "id": "p7",
+    "title": "Caneca Personalizada",
+    "description": "Caneca cerâmica 300ml com estampa local.",
+    "price": 29.90,
+    "stock": 10,
+    "category": "casa",
+    "location": { "name": "Bairro Centro - BH", "coords": { "lat": -19.9211, "lng": -43.9385 } },
+    "estimated_delivery_days": 1,
+    "vendor_id": "s1",
+    "images": ["https://via.placeholder.com/800x600?text=Caneca"]
+  },
+  {
+    "id": "p8",
+    "title": "Fone de Ouvido Intra-auricular",
+    "description": "Fone com microfone, leve e confortável.",
+    "price": 49.90,
+    "stock": 6,
+    "category": "eletronicos",
+    "location": { "name": "Bairro Centro - SP", "coords": { "lat": -23.5533, "lng": -46.6346 } },
+    "estimated_delivery_days": 1,
+    "vendor_id": "s3",
+    "images": ["https://via.placeholder.com/800x600?text=Fone"]
+  }
+]
+===== data/sellers.json =====
+
+json
+Copiar código
+[
+  {
+    "id": "s1",
+    "name": "Irons Burguer",
+    "location": "Belo Horizonte - Centro",
+    "coords": { "lat": -19.92083, "lng": -43.93778 },
+    "rating": 4.8,
+    "reviews": 124
+  },
+  {
+    "id": "s2",
+    "name": "RJ Crafts",
+    "location": "Rio de Janeiro - Centro",
+    "coords": { "lat": -22.906847, "lng": -43.172897 },
+    "rating": 4.5,
+    "reviews": 58
+  },
+  {
+    "id": "s3",
+    "name": "SP Tech",
+    "location": "São Paulo - Centro",
+    "coords": { "lat": -23.55052, "lng": -46.633308 },
+    "rating": 4.6,
+    "reviews": 89
+  }
+]
+===== README.md =====
+
+markdown
+Copiar código
+# LocalMarket — Protótipo de Marketplace Local (Entrega 1 dia útil)
+
+Este repositório contém um protótipo **front-end** simples de um marketplace local com diferencial logístico: **entregas em até 1 dia útil** quando o cliente estiver dentro da área de cobertura do vendedor.
+
+> Projeto em HTML/CSS/JS puro — sem backend real. Dados simulados em `data/*.json`. Teste localmente conforme instruções abaixo.
+
+## Arquivos incluídos
+- `index.html`
+- `products.html`
+- `product.html`
+- `seller.html`
+- `cart.html`
+- `tracking.html`
+- `styles.css`
+- `scripts.js`
+- `data/products.json`
+- `data/sellers.json`
+
+## Requisitos para executar localmente
+- Navegador moderno (Chrome, Edge, Firefox).
+- **Recomendado:** servir via servidor local (por ex. `live-server`, `http-server`, `python -m http.server`) para evitar problemas de CORS ao usar `fetch` em arquivos `file://`.
+
+### Como abrir (modo rápido)
+1. `cd` na pasta do projeto.
+2. Executar um servidor local. Exemplos:
+   - Node (se tiver `live-server`): `npx live-server --port=8080`
+   - Python 3: `python -m http.server 8080`
+   - Node http-server: `npx http-server -p 8080`
+3. Abrir `http://localhost:8080/index.html` no navegador.
+
+> Se abrir diretamente com `file://` pode ocorrer erro ao carregar `data/*.json`. Use servidor local.
+
+## Como testar a funcionalidade de "1 dia útil"
+- No topo de `index.html` e `products.html` há um seletor **Sua localização**. Escolha uma localização (por ex. São Paulo, Rio, Belo Horizonte).
+- O protótipo calcula a distância entre a **localização do cliente** e a localização do vendedor usando fórmula (Haversine). Se estiver dentro de `CONFIG.freeShippingRadiusKm` (valor padrão 30 km) o produto é marcado como **"Entrega em até 1 dia útil"**.
+- Para testes avançados escolha "Inserir coordenadas..." e informe `lat`/`lng`. Isso permite validar diferentes cenários.
+
+## Endpoints simulados
+- `data/products.json` — lista de produtos (simula `GET /products`)
+- `data/sellers.json` — lista de vendedores (simula `GET /sellers`)
+- Pedidos criados na simulação são armazenados em `localStorage` na chave `lm_orders` (simula POST /orders).
+
+## Fluxos principais para testar
+1. **Procurar produtos**
+   - Vá para `products.html`.
+   - Use filtros: categoria, faixa de preço e checkbox "Entrega em até 1 dia útil".
+2. **Ver produto**
+   - Clique em um produto para abrir `product.html?id=<product_id>`.
+   - Adicione ao carrinho.
+3. **Carrinho e checkout**
+   - Abra `cart.html`.
+   - Insira endereço de entrega (apenas para simulação).
+   - Clique em "Simular pagamento" — o pedido é criado em `localStorage`.
+4. **Rastreamento**
+   - Vá para `tracking.html`, informe o ID do pedido (ex.: `order_xxx` retornado na simulação) e clique em "Simular rastreamento".
+   - A timeline mostra passos estimados com horas geradas a partir do `created_at`.
+5. **Dashboard vendedor**
+   - Abra `seller.html` (opcional: `seller.html?id=s1`) para ver um dashboard simplificado.
+   - Pedidos simulados que contenham itens do vendedor aparecem e podem ser marcados como "Pronto para despachar".
+
+## Onde integrar APIs reais (TODOs & pontos de integração)
+- **Rotas e mapas**
+  - Substituir cálculo Haversine por chamadas a APIs de roteirização (Google Maps Directions, OSRM) para obter tempo real de rota e distância.
+  - Endpoint sugerido: `GET /routing?origin=lat,lng&dest=lat,lng`
+- **Backend / Database**
+  - Criar API RESTful (ex.: Node/Express, Python/Flask) com endpoints:
+    - `GET /products`, `GET /products/:id`
+    - `GET /sellers`, `GET /sellers/:id`
+    - `POST /orders`, `GET /orders/:id`
+  - Persistir em banco (Postgres, MySQL ou NoSQL conforme necessidade).
+- **Autenticação**
+  - OAuth2/JWT para autenticar usuários e vendedores.
+- **Pagamento**
+  - Integrar gateways (Stripe, Pagar.me, Mercado Pago) no fluxo de checkout.
+  - Nunca persistir dados sensíveis do cartão no front-end; usar tokenização do provedor.
+- **Logística & Workers**
+  - Microserviço ou worker para estimativa de rotas, alocação de entregadores, SLA (one-day coverage).
+  - Job agendado para atualizar status dos pedidos e processar rastreamento em tempo real.
+- **Notificações**
+  - Webhooks, push notifications, SMS/WhatsApp via provedores (Twilio, Gupshup).
+
+## Sugestões de produção (desempenho / segurança)
+- Servir assets com CDN, minificar CSS/JS.
+- Cache de respostas (Cache-Control/ETag) e CDN para imagens.
+- Proteger endpoints com autenticação e rate-limiting.
+- Validar e sanitizar todos os inputs no backend (evitar XSS, Injeção SQL).
+- Usar HTTPS obrigatoriamente em produção.
+- Processamento de pagamentos em servidores seguros e com conformidade PCI-DSS (via provedores).
+- Implementar monitoramento, logging centralizado, e testes automatizados.
+
+## Observações / Limitações do protótipo
+- Sistema é um protótipo sem backend real; dados são estáticos (`data/*.json`) e pedidos ficam no `localStorage`.
+- Imagens usam placeholders externos (via.placeholder.com). Para operação offline substitua por imagens locais em `assets/`.
+- O cálculo de tempo e custos é SIMULADO. Em produção, substitua por algoritmos e dados reais de logística.
+
+## Comentários no código
+- No `scripts.js` há comentários `TODO` indicando onde e como integrar serviços reais (rotas, pagamento, backend).
+
+---
+
+Bom teste! Qualquer alteração que desejar (ex.: adicionar autenticação, endpoints Express de exemplo, mock server, ou assets locais) eu gero os arquivos correspondentes.
